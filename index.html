@@ -1,0 +1,101 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MUAR | Church Scheduler</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f6fb;color:#172554}
+header{background:#172554;color:white;padding:22px}
+header h1{margin:0;font-size:25px}
+header p{margin:6px 0 0;color:#cbd5e1}
+main{max-width:800px;margin:auto;padding:20px}
+.card{background:white;padding:20px;border-radius:15px;margin-bottom:18px;box-shadow:0 3px 12px #0000000d}
+h2{font-size:19px}
+button{background:#172554;color:white;border:0;border-radius:9px;padding:12px 17px;font-size:14px;margin:5px 3px;cursor:pointer}
+input,select{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+label{font-size:13px;font-weight:bold}
+.item{padding:12px;border-bottom:1px solid #e2e8f0}
+.status{color:#64748b;font-size:12px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>MUAR</h1>
+<p>Church Scheduler · Service Planning</p>
+</header>
+<main>
+<section class="card">
+<h2>Welcome to MUAR</h2>
+<p>Manage church services and ministry teams in one place.</p>
+</section>
+
+<section class="card">
+<h2>Create a Service</h2>
+<label>Service name</label>
+<input id="serviceName" placeholder="Sunday Worship Service">
+<label>Date</label>
+<input id="serviceDate" type="date">
+<label>Time</label>
+<input id="serviceTime" type="time">
+<button onclick="addService()">Create Service</button>
+</section>
+
+<section class="card">
+<h2>Upcoming Services</h2>
+<div id="services"><p class="status">No services created yet.</p></div>
+</section>
+
+<section class="card">
+<h2>Ministry Responsibilities</h2>
+<div id="roles"></div>
+</section>
+
+<section class="card">
+<h2>Approval Workflow</h2>
+<p>1. Team Leader submits a plan.</p>
+<p>2. Administrator reviews and approves it.</p>
+<p>3. Members receive scheduling requests.</p>
+<p>4. Members accept or decline.</p>
+<p>5. Administrator chooses replacements when needed.</p>
+</section>
+
+<footer style="text-align:center;padding:20px;color:#64748b">
+MUAR Church Scheduler · Version 0.1
+</footer>
+</main>
+
+<script>
+const roles=[
+"Worship Leader","Pianist","Drummer","Bassist","Guitarist",
+"Preacher","Service Host","Scripture Reader",
+"Opening Prayer","Closing Prayer"
+];
+
+document.getElementById("roles").innerHTML=
+roles.map(role=>'<div class="item">'+role+'</div>').join("");
+
+function addService(){
+const name=document.getElementById("serviceName").value.trim();
+const date=document.getElementById("serviceDate").value;
+const time=document.getElementById("serviceTime").value;
+if(!name||!date||!time){
+alert("Please complete all service fields.");
+return;
+}
+const services=document.getElementById("services");
+if(services.querySelector(".status")) services.innerHTML="";
+const item=document.createElement("div");
+item.className="item";
+item.textContent=name+" — "+date+" at "+time;
+services.appendChild(item);
+document.getElementById("serviceName").value="";
+document.getElementById("serviceDate").value="";
+document.getElementById("serviceTime").value="";
+}
+</script>
+</body>
+</html>
