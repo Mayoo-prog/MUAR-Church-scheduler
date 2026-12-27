@@ -1,5 +1,253 @@
 
 <!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MUAR | Church Scheduler</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f6fb;color:#172554}
+header{background:#172554;color:white;padding:24px}
+header h1{margin:0;font-size:28px}
+header p{color:#cbd5e1}
+main{max-width:800px;margin:auto;padding:16px}
+.card{background:white;padding:20px;border-radius:16px;margin-bottom:18px;box-shadow:0 3px 12px #0000000d}
+h2{font-size:21px}
+label{display:block;font-weight:bold;font-size:14px;margin-top:12px}
+input,select{width:100%;padding:13px;margin:7px 0;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;background:white}
+button{background:#172554;color:white;border:0;border-radius:9px;padding:12px 16px;font-size:14px;margin:5px 3px;cursor:pointer}
+.secondary{background:#e2e8f0;color:#172554}
+.danger{background:#dc2626}
+.item{padding:13px 0;border-bottom:1px solid #e2e8f0}
+.small{font-size:13px;color:#64748b}
+.assignment{margin:10px 0;padding:10px;background:#f8fafc;border-radius:9px}
+.member-row{display:flex;gap:6px;align-items:center}
+.member-row input{flex:1;min-width:0}
+.member-row button{flex-shrink:0}
+.actions{display:flex;flex-wrap:wrap;gap:5px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>MUAR</h1>
+<p>Church Scheduler · Planification des services</p>
+</header>
+
+<main>
+
+<section class="card">
+<h2>Créer un service</h2>
+
+<label>Nom du service</label>
+<input id="serviceName" placeholder="Dimanche matin">
+
+<label>Date</label>
+<input id="serviceDate" type="date">
+
+<label>Heure</label>
+<input id="serviceTime" type="time">
+
+<h2>Équipe du service</h2>
+<div id="assignments"></div>
+
+<button onclick="saveService()" id="saveBtn">Enregistrer le programme</button>
+<button class="secondary" onclick="resetForm()">Annuler</button>
+</section>
+
+<section class="card">
+<h2>Services programmés</h2>
+<div id="services"></div>
+</section>
+
+<section class="card">
+<h2>Gestion des membres</h2>
+<p class="small">Ajoutez les membres disponibles pour chaque responsabilité.</p>
+<div id="members"></div>
+</section>
+
+<footer class="small" style="text-align:center;padding:20px">
+MUAR Church Scheduler · Version 2.0
+</footer>
+
+</main>
+
+<script>
+const roles=[
+"Responsable de louange",
+"Pianiste",
+"Batteur",
+"Bassiste",
+"Guitariste",
+"Prédicateur",
+"Accueil du service",
+"Lecteur biblique",
+"Prière d'ouverture",
+"Prière de clôture"
+];
+
+let members=JSON.parse(localStorage.getItem("muarMembers")||"{}");
+let services=JSON.parse(localStorage.getItem("muarServices")||"[]");
+let editingId=null;
+
+roles.forEach(r=>{if(!members[r])members[r]=[]});
+
+function escapeHTML(s){
+return String(s).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",
+'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function saveData(){
+localStorage.setItem("muarMembers",JSON.stringify(members));
+localStorage.setItem("muarServices",JSON.stringify(services));
+}
+
+function renderAssignments(selected={}){
+document.getElementById("assignments").innerHTML=roles.map((r,i)=>`
+<div class="assignment">
+<label>${r}</label>
+<select id="role${i}">
+<option value="">-- Choisir un membre --</option>
+${members[r].map(n=>`
+<option value="${escapeHTML(n)}"
+${selected[r]===n?"selected":""}>
+${escapeHTML(n)}
+</option>`).join("")}
+</select>
+</div>`).join("");
+}
+
+function renderMembers(){
+document.getElementById("members").innerHTML=roles.map((r,i)=>`
+<div class="item">
+<strong>${r}</strong>
+<div class="member-row">
+<input id="member${i}" placeholder="Nom du membre">
+<button onclick="addMember(${i})">Ajouter</button>
+</div>
+<div class="small">
+${members[r].map((n,j)=>`
+<div class="member-row">
+<span style="flex:1">${escapeHTML(n)}</span>
+<button class="danger" onclick="removeMember(${i},${j})">Retirer</button>
+</div>`).join("")||"Aucun membre ajouté"}
+</div>
+</div>`).join("");
+}
+
+function addMember(i){
+const input=document.getElementById("member"+i);
+const name=input.value.trim();
+if(!name)return alert("Entrez le nom du membre.");
+if(members[roles[i]].includes(name))
+return alert("Ce membre existe déjà.");
+members[roles[i]].push(name);
+saveData();
+renderMembers();
+renderAssignments();
+}
+
+function removeMember(i,j){
+if(!confirm("Retirer ce membre ?"))return;
+members[roles[i]].splice(j,1);
+saveData();
+renderMembers();
+renderAssignments();
+}
+
+function saveService(){
+const name=document.getElementById("serviceName").value.trim();
+const date=document.getElementById("serviceDate").value;
+const time=document.getElementById("serviceTime").value;
+
+if(!name||!date||!time)
+return alert("Veuillez remplir le nom, la date et l'heure.");
+
+let team={};
+roles.forEach((r,i)=>{
+team[r]=document.getElementById("role"+i).value;
+});
+
+const service={
+id:editingId||Date.now(),
+name,date,time,team
+};
+
+if(editingId){
+const index=services.findIndex(s=>s.id===editingId);
+if(index!==-1)services[index]=service;
+}else{
+services.push(service);
+}
+
+saveData();
+resetForm();
+renderServices();
+alert("Programme enregistré avec succès !");
+}
+
+function resetForm(){
+editingId=null;
+document.getElementById("serviceName").value="";
+document.getElementById("serviceDate").value="";
+document.getElementById("serviceTime").value="";
+document.getElementById("saveBtn").textContent="Enregistrer le programme";
+renderAssignments();
+}
+
+function editService(id){
+const s=services.find(x=>x.id===id);
+if(!s)return;
+editingId=id;
+document.getElementById("serviceName").value=s.name;
+document.getElementById("serviceDate").value=s.date;
+document.getElementById("serviceTime").value=s.time;
+renderAssignments(s.team||{});
+document.getElementById("saveBtn").textContent="Mettre à jour";
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteService(id){
+if(!confirm("Supprimer ce programme ?"))return;
+services=services.filter(s=>s.id!==id);
+saveData();
+renderServices();
+}
+
+function renderServices(){
+const box=document.getElementById("services");
+if(!services.length){
+box.innerHTML='<p class="small">Aucun service programmé.</p>';
+return;
+}
+box.innerHTML=[...services]
+.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
+.map(s=>`
+<div class="item">
+<h3>${escapeHTML(s.name)}</h3>
+<p>${escapeHTML(s.date)} à ${escapeHTML(s.time)}</p>
+<strong>Équipe :</strong>
+${roles.map(r=>`
+<div class="small">${r} : ${s.team&&s.team[r]?escapeHTML(s.team[r]):"Non assigné"}</div>
+`).join("")}
+<div class="actions">
+<button onclick="editService(${s.id})">Modifier</button>
+<button class="danger" onclick="deleteService(${s.id})">Supprimer</button>
+</div>
+</div>`).join("");
+}
+
+renderAssignments();
+renderMembers();
+renderServices();
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
